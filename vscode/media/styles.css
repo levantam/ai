@@ -216,13 +216,17 @@ section.folded { margin-bottom: 6px; }
 .agent.done .st .codicon { font-size: 11px; }
 .aname { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ameta { font-family: var(--vscode-editor-font-family); font-size: 10px; color: var(--sub); white-space: nowrap; }
-.abar { height: 4px; border-radius: 2px; margin: 6px 0 3px 24px; background: color-mix(in srgb, var(--acc) 20%, transparent); position: relative; overflow: hidden; }
-.abar span { position: absolute; inset: 0; border-radius: 2px; background: #2fb457; }
-.agent.running .abar span { right: auto; width: 40%; background: linear-gradient(90deg, transparent, var(--acc), transparent); animation: slide 1.3s ease-in-out infinite; }
-@keyframes slide { from { transform: translateX(-100%) } to { transform: translateX(260%) } }
+.aprog { display: flex; align-items: center; gap: 8px; margin: 6px 0 3px 24px; }
+.apct { flex: none; min-width: 32px; text-align: right; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: #2fb457; }
+.agent.running .apct { color: var(--acc); }
+.abar { flex: 1; height: 6px; border-radius: 3px; margin: 0; background: color-mix(in srgb, var(--acc) 20%, transparent); position: relative; overflow: hidden; }
+.abar span { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 3px; background: #2fb457; transition: width .4s ease-out; }
+.agent.running .abar span { background: linear-gradient(90deg, var(--acc), color-mix(in srgb, var(--acc) 60%, #fff), var(--acc)); background-size: 200% 100%; animation: shimmer 1.6s linear infinite; }
+@keyframes shimmer { to { background-position: -200% 0 } }
 .asub { display: flex; justify-content: space-between; margin-left: 24px; font-size: 10px; color: var(--sub); }
+.agents.open .alist:empty { display: none; }
 .aempty { padding: 4px 0; font-size: 11px; color: var(--sub); text-align: center; }
-@media (prefers-reduced-motion: reduce) { .ring, .ring.done, .agent, .agents.open .alist, .ring.running::before, .agent.running .abar span { animation: none; } .agent.running .abar span { width: 100%; opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .ring, .ring.done, .agent, .agents.open .alist, .ring.running::before, .agent.running .abar span { animation: none; } }
 
 /* attention: an incoming call. Claude is the caller; the four quick actions give way to Not now / Answer. */
 .callinfo, .callbtns { display: none; }

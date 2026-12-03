@@ -1,4 +1,5 @@
 import * as os from 'os';
+import { statfsSync } from 'fs';
 import { execFile } from 'child_process';
 
 const times = () => os.cpus().reduce((a, c) => ({ idle: a.idle + c.times.idle, total: a.total + Object.values(c.times).reduce((s, v) => s + v, 0) }), { idle: 0, total: 0 });
@@ -15,12 +16,18 @@ function used(total: number): Promise<number> {
   }));
 }
 
-/** CPU % since the last call, RAM % and GB. */
+/** Disk holding the home folder: used/total GB (free space = what a normal user can write). */
+function disk() {
+  try { const f = statfsSync(os.homedir()), total = f.blocks * f.bsize, free = f.bavail * f.bsize; return { disk: Math.round((1 - free / total) * 100), diskUsedGb: (total - free) / 2 ** 30, diskTotalGb: total / 2 ** 30 }; }
+  catch { return { disk: 0, diskUsedGb: 0, diskTotalGb: 0 }; }
+}
+
+/** CPU % since the last call, RAM % and GB, disk % and GB. */
 export async function sample() {
   const now = times(), total = os.totalmem(), u = await used(total);
   const cpu = Math.round((1 - (now.idle - prev.idle) / Math.max(1, now.total - prev.total)) * 100);
   prev = now;
-  return { cpu, ram: Math.round((u / total) * 100), usedGb: u / 2 ** 30, totalGb: total / 2 ** 30 };
+  return { cpu, ram: Math.round((u / total) * 100), usedGb: u / 2 ** 30, totalGb: total / 2 ** 30, ...disk() };
 }
 
 /** Top 3 CPU users, "Name 85%". */

@@ -67,23 +67,25 @@
       el.title = 'Click to clear memory and cool down';
       el.onclick = () => post({ type: 'cooldown' });
       el.onkeydown = (k) => { if (k.key === 'Enter' || k.key === ' ') { k.preventDefault(); post({ type: 'cooldown' }); } };
-      el.innerHTML = ['CPU', 'RAM'].map((k) => '<div class="m"><span class="k">' + k + '</span><b></b><i></i><u><s></s></u></div>').join('');
+      el.innerHTML = ['CPU', 'RAM', 'DISK'].map((k) => '<div class="m"><span class="k">' + k + '</span><b></b><i></i><u><s></s></u></div>').join('');
     }
     const set = (m, pct, extra) => {
       m.className = 'm ' + (pct >= 80 ? 'bad' : pct >= 60 ? 'warn' : 'ok');
       m.querySelector('b').textContent = pct + '%'; m.querySelector('i').textContent = extra || '';
       m.querySelector('s').style.width = Math.min(100, pct) + '%';
     };
-    const [cpu, ram] = el.children;
+    const [cpu, ram, disk] = el.children;
     set(cpu, d.cpu); set(ram, d.ram, d.usedGb.toFixed(1) + '/' + Math.round(d.totalGb) + 'G');
-    el.title = 'RAM ' + d.usedGb.toFixed(1) + ' of ' + Math.round(d.totalGb) + ' GB. Click to clear memory and cool down';
+    set(disk, d.disk, Math.round(d.diskUsedGb) + '/' + Math.round(d.diskTotalGb) + 'G');
+    el.title = 'RAM ' + d.usedGb.toFixed(1) + ' of ' + Math.round(d.totalGb) + ' GB. Disk ' + Math.round(d.diskUsedGb) + ' of ' + Math.round(d.diskTotalGb) + ' GB. Click to clear memory and cool down';
     el.setAttribute('aria-label', 'CPU ' + d.cpu + '%, RAM ' + d.ram + '%. Activate to clear memory.');
     el.hidden = false;
   });
   window.addEventListener('message', (e) => { if (e.data.type === 'call') { attCall = e.data.call; applyAttn(); } });
  // "Not now" hides the call until the next question
   const root = document.getElementById('agents');
-  if (root) root.querySelector('.rings').addEventListener('click', (e) => { if (e.target.closest('.ring:not(.idle)')) root.classList.toggle('open'); });
+  if (root) root.querySelector('.rings').addEventListener('click', (e) => { if (e.target.closest('.ring:not(.idle)')) localStorage.setItem('agentsOpen', root.classList.toggle('open') ? '1' : ''); });
+  if (root && localStorage.getItem('agentsOpen')) root.classList.add('open');   // survives sidebar re-renders
   // Flying code: symbols rush out of the robot toward the viewer in real CSS 3D. Built once; CSS shows them only while working.
   // "back" symbols pass behind the robot, "front" ones pass in front at the edges (bigger, softer), which sells the depth.
   (function buildCode3d() {
@@ -170,7 +172,6 @@
     const keepR = new Set(list.map((a) => 'r-' + a.id));
     rings.querySelectorAll('.ring').forEach((n) => { if (!keepR.has(n.id)) n.remove(); });
     if (!list.length) {
-      root.classList.remove('open');
       if (!document.getElementById('r-idle')) {
         const r = document.createElement('button'); r.id = 'r-idle'; r.type = 'button'; r.className = 'ring idle';
         r.innerHTML = '<i class="codicon codicon-check"></i>'; rings.appendChild(r);
@@ -202,12 +203,16 @@
       let el = document.getElementById('a-' + a.id);
       if (!el) {
         el = document.createElement('div'); el.id = 'a-' + a.id;
-        el.innerHTML = '<div class="ahead"><span class="st"><i class="codicon"></i></span><span class="aname"></span><span class="ameta"></span></div><div class="abar"><span></span></div><div class="asub"><span></span><span></span></div>';
+        el.innerHTML = '<div class="ahead"><span class="st"><i class="codicon"></i></span><span class="aname"></span><span class="ameta"></span></div><div class="aprog"><div class="abar"><span></span></div><b class="apct"></b></div><div class="asub"><span></span><span></span></div>';
       }
       el.className = 'agent ' + a.status;
       el.querySelector('.st .codicon').className = 'codicon ' + (a.status === 'running' ? 'codicon-loading codicon-modifier-spin' : a.status === 'waiting' ? 'codicon-question' : 'codicon-check');
       el.querySelector('.aname').textContent = a.name;
       el.querySelector('.ameta').textContent = a.status === 'done' ? 'Done' : a.activity;
+      // Total steps are unknown while running, so estimate: climbs fast, eases toward 95%, 100% only when done.
+      const pct = a.status === 'done' ? 100 : Math.min(95, Math.round(100 * Math.max(a.steps, 0) / (Math.max(a.steps, 0) + 20)));
+      el.querySelector('.abar span').style.width = pct + '%';
+      el.querySelector('.apct').textContent = pct + '%';
       const sub = el.querySelectorAll('.asub span'); sub[0].textContent = a.type; sub[1].textContent = a.steps >= 0 ? a.steps + (a.steps === 1 ? ' step' : ' steps') : '';
       if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null);
     });
